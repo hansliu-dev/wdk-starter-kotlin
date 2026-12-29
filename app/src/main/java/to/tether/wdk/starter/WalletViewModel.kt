@@ -24,6 +24,18 @@ enum class Network { ETH, BTC }
 
 enum class TxStatus { PENDING, COMPLETED, FAILED }
 
+/** Number of words in the seed phrases the app creates and imports. */
+internal const val SEED_WORD_COUNT = 12
+
+/**
+ * Splits a pasted seed phrase into words.
+ *
+ * @param text The pasted text.
+ * @return The words in lowercase, or `null` if there are not exactly [SEED_WORD_COUNT] of them.
+ */
+internal fun parseSeedPhrase(text: String): List<String>? =
+    text.trim().lowercase().split("\\s+".toRegex()).takeIf { it.size == SEED_WORD_COUNT }
+
 internal fun isValidVerificationResult(result: Any): Boolean = result is Boolean && result
 
 /** Start of the worklet's error message when the saved seed cannot be decrypted with the saved key. */
@@ -89,7 +101,7 @@ data class WalletUiState(
     val currentScreen: Screen = Screen.Welcome,
     val seedPhrase: List<String> = emptyList(),
     val importWords: List<String> = List(12) { "" },
-    val importError: Boolean = false,
+    val importError: String? = null,
     val toastMessage: String? = null,
     val toastIsSuccess: Boolean = false,
     val isLoading: Boolean = false,
@@ -290,22 +302,22 @@ class WalletViewModel(private val context: Context) : ViewModel() {
     }
 
     fun pasteImportWords(clipText: String) {
-        val words = clipText.trim().split("\\s+".toRegex())
-        val importWords = _state.value.importWords.toMutableList()
-        for (i in 0 until minOf(words.size, 12)) {
-            importWords[i] = words[i].lowercase()
+        val words = parseSeedPhrase(clipText)
+        if (words == null) {
+            update { copy(importError = "Only $SEED_WORD_COUNT word seed phrases are supported.") }
+            return
         }
-        update { copy(importWords = importWords, importError = false) }
+        update { copy(importWords = words, importError = null) }
     }
 
     fun doImport() {
         val words = _state.value.importWords.map { it.trim().lowercase() }
         val filled = words.filter { it.isNotEmpty() }
         if (filled.size < 12) {
-            update { copy(importError = true) }
+            update { copy(importError = "Please enter all 12 words to continue.") }
             return
         }
-        update { copy(importError = false) }
+        update { copy(importError = null) }
 
         val mnemonic = words.joinToString(" ")
         viewModelScope.launch {
@@ -635,7 +647,7 @@ class WalletViewModel(private val context: Context) : ViewModel() {
     }
 
     fun resetImport() {
-        update { copy(importWords = List(12) { "" }, importError = false) }
+        update { copy(importWords = List(12) { "" }, importError = null) }
     }
 
     fun resetSign() {

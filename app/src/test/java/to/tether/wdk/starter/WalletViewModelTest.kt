@@ -1,6 +1,8 @@
 package to.tether.wdk.starter
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import to.tether.wdk.core.WdkError
@@ -140,5 +142,30 @@ class WalletViewModelTest {
 
         // Assert:
         assertFalse(exceeds)
+    }
+
+    @Test
+    fun readsTwelvePastedWordsInLowercase() {
+        // Arrange:
+        val words = List(12) { "word$it" }
+        val pasted = "  " + words.joinToString(" \n").uppercase() + "\n"
+
+        // Act:
+        val parsed = parseSeedPhrase(pasted)
+
+        // Assert:
+        assertEquals(words, parsed)
+    }
+
+    @Test
+    fun rejectsPastedPhrasesThatDoNotHaveTwelveWords() {
+        // Arrange:
+        val wordCounts = listOf(0, 1, 11, 13, 24)
+
+        // Act:
+        val parsed = wordCounts.map { count -> parseSeedPhrase(List(count) { "word$it" }.joinToString(" ")) }
+
+        // Assert:
+        parsed.forEach { assertNull(it) }
     }
 }

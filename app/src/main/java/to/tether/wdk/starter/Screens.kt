@@ -212,10 +212,9 @@ fun ImportWalletScreen(vm: WalletViewModel) {
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
         ) {
             Text(
-                if (s.importError) "Please enter all 12 words to continue."
-                else "Type each word or paste from clipboard.",
+                s.importError ?: "Type each word or paste from clipboard.",
                 fontSize = 12.sp,
-                color = if (s.importError) Color(0xFFEF5350) else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (s.importError != null) Color(0xFFEF5350) else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
             Text(
