@@ -601,16 +601,6 @@ class WalletViewModel(private val context: Context) : ViewModel() {
         update { copy(pendingTransactions = txList) }
     }
 
-    private fun jsonEncodeString(value: String): String {
-        val escaped = value
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\n", "\\n")
-            .replace("\r", "\\r")
-            .replace("\t", "\\t")
-        return "\"$escaped\""
-    }
-
     fun doSign() {
         val message = _state.value.signMessage.trim()
         if (message.isEmpty()) return
@@ -628,7 +618,7 @@ class WalletViewModel(private val context: Context) : ViewModel() {
                     methodName = "sign",
                     network = network,
                     accountIndex = 0,
-                    args = jsonEncodeString(message)
+                    args = JSONObject.quote(message)
                 )
                 update { copy(signResult = result.toString(), currentScreen = Screen.Sign, isLoading = false, statusText = "") }
                 showToast("Message signed successfully", success = true)
